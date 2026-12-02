@@ -40,3 +40,14 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             -quiet \
             build
+
+      - name: Inspect built app (linking check)
+        if: always()
+        run: |
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -path '*Debug-iphoneos/ScreenRelay.app' -maxdepth 6 -type d | head -1)
+          echo "APP=$APP"
+          find "$APP" -maxdepth 3 \( -name '*.framework' -o -name '*.appex' -o -name '*.dylib' \) | sed "s|$APP/||"
+          echo "--- extension links ---"
+          otool -L "$APP/PlugIns/ScreenRelayBroadcast.appex/ScreenRelayBroadcast" || true
+          echo "--- extension rpaths ---"
+          otool -l "$APP/PlugIns/ScreenRelayBroadcast.appex/ScreenRelayBroadcast" | grep -A2 LC_RPATH || true
