@@ -10,6 +10,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private var videoConfigured = false
 
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
+        log("broadcastStarted (app group available: \(SharedStore.isAppGroupAvailable))")
         guard SharedStore.isAppGroupAvailable else {
             finish("App Group isn't set up, so ScreenRelay can't read your settings. See the README's setup steps.")
             return
@@ -24,6 +25,8 @@ final class SampleHandler: RPBroadcastSampleHandler {
             return
         }
 
+        log("Destination \"\(preset.name)\" \(preset.kind.rawValue): \(SharedLog.redact(url))")
+        log("Video \(settings.encoder.resolution.label) \(settings.encoder.frameRate)fps \(settings.encoder.bitrateKbps)kbps \(settings.encoder.codec.label); audio app=\(settings.audio.includeAppAudio) mic=\(settings.audio.includeMic)")
         let controller = StreamController(settings: settings, preset: preset, url: url) { [weak self] message in
             self?.finish(message)
         }
@@ -38,6 +41,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
         case .video:
             if !videoConfigured, let dimensions = sampleBuffer.formatDescription?.dimensions {
                 videoConfigured = true
+                log("First video frame \(dimensions.width)x\(dimensions.height)")
                 let width = Int(dimensions.width)
                 let height = Int(dimensions.height)
                 Task { await controller.configureVideo(sourceWidth: width, sourceHeight: height) }
@@ -46,19 +50,29 @@ final class SampleHandler: RPBroadcastSampleHandler {
         case .audioApp:
             controller.appendAppAudio(sampleBuffer)
         case .audioMic:
+            if !loggedMic {
+                loggedMic = true
+                log("Microphone audio is arriving")
+            }
             controller.appendMicAudio(sampleBuffer)
         @unknown default:
             break
         }
     }
 
+    private var loggedMic = false
+
     override func broadcastPaused() {
+        log("broadcastPaused")
         // ReplayKit simply stops sending frames; the connection stays up.
     }
 
-    override func broadcastResumed() {}
+    override func broadcastResumed() {
+        log("broadcastResumed")
+    }
 
     override func broadcastFinished() {
+        log("broadcastFinished (stopped by user/system)")
         stopObservingStopRequests()
         let controller = self.controller
         self.controller = nil
@@ -75,6 +89,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
     // MARK: - Stopping
 
     private func finish(_ message: String) {
+        log("Finishing broadcast: \(message)")
         stopObservingStopRequests()
         if let controller {
             self.controller = nil
@@ -113,6 +128,10 @@ final class SampleHandler: RPBroadcastSampleHandler {
             CFNotificationCenterGetDarwinNotifyCenter(),
             Unmanaged.passUnretained(self).toOpaque()
         )
+    }
+
+    private func log(_ message: String) {
+        SharedLog.write("ext", message)
     }
 
     deinit {

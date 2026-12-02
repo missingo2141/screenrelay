@@ -15,6 +15,9 @@ final class AppModel: ObservableObject {
         settings = SharedStore.loadSettings()
         status = SharedStore.loadStatus()
         appGroupAvailable = SharedStore.isAppGroupAvailable
+        let group = SharedStore.appGroupID
+        let ext = SystemBroadcastPicker.extensionBundleID ?? "nil"
+        SharedLog.write("app", "Launched. App Group \(group) available=\(appGroupAvailable), extension=\(ext)")
         timer = Timer.publish(every: 1, on: .main, in: .common)
             .autoconnect()
             .sink { [weak self] _ in self?.refreshStatus() }

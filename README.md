@@ -60,12 +60,12 @@ You need a Mac with **Xcode 26 or later** (the streaming library needs the iOS 2
 ## Using it
 
 1. Open ScreenRelay → **Add your first server**.
-2. Paste your URL:
+2. Paste your address. You can paste the full address with the key already in it, or the server address with the key in the **Stream key / Stream ID** box. ScreenRelay merges them and shows the final address before you save. Use the eye button to reveal the hidden parts.
    | Where | URL |
    |---|---|
    | OBS on your PC (Media Source set to listen) | `srt://<pc-ip>:9000?latency=2000` |
    | MediaMTX / SRS | `srt://host:8890?streamid=publish:live` |
-   | BELABOX Cloud / SRT relay | `srt://host:port?streamid=<key>` |
+   | BELABOX Cloud / SRT relay | `srt://host:port` + Stream ID |
    | Twitch | `rtmp://live.twitch.tv/app` + stream key |
 3. Tap **Start broadcast** → **Start Broadcast**. Turn on *Microphone* in that sheet if you want your voice.
 4. Switch to your game.
@@ -78,6 +78,10 @@ You need a Mac with **Xcode 26 or later** (the streaming library needs the iOS 2
 - **Bitrate**: 4–6 Mbps at 1080p30 is plenty for a game screen. Use HEVC to get more out of a weak connection.
 - **Keyframe every 1 s** helps the picture recover faster after packet loss.
 - iOS stops sending frames when nothing on screen changes. That's normal, and video resumes as soon as the screen moves.
+
+## Something not working?
+
+Open **Diagnostics log** in the app. The broadcast extension has no screen of its own, so it writes what it's doing there: when it started, the address it connected to (keys hidden), errors and reconnects. **Copy** puts the whole log on the clipboard so you can paste it into an issue.
 
 ## Project layout
 

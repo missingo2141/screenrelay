@@ -82,6 +82,7 @@ actor StreamController {
     func start() async {
         guard !running else { return }
         running = true
+        SharedLog.write("ext", "Controller starting, connecting to \(SharedLog.redact(url))")
         status = BroadcastStatus()
         status.state = .starting
         status.destination = preset.name
@@ -257,6 +258,7 @@ actor StreamController {
             status.attempt = 0
             setState(.live, "Live")
         } catch {
+            SharedLog.write("ext", "Connect failed: \(String(describing: error))")
             guard running, gen == generation else { return }
             await teardownSession()
             guard settings.reconnect.enabled else {
@@ -349,6 +351,7 @@ actor StreamController {
     }
 
     private func pathChanged(available: Bool, interfaces: [String]) {
+        SharedLog.write("ext", "Network path: \(available ? "up" : "down") \(interfaces.joined(separator: ","))")
         let wasAvailable = networkAvailable
         networkAvailable = available
         currentInterfaces = interfaces
@@ -390,6 +393,9 @@ actor StreamController {
     // MARK: - Status
 
     private func setState(_ state: BroadcastStatus.State, _ message: String) {
+        if state != status.state || message != status.message {
+            SharedLog.write("ext", "[\(state.rawValue)] \(message)")
+        }
         status.state = state
         status.message = message
         if state != .live { status.currentKbps = 0 }

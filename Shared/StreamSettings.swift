@@ -1,47 +1,95 @@
 import Foundation
 
 /// A saved destination, e.g. "Home OBS (SRT)" or "Twitch".
+///
+/// The stream key can live either inside `url` or in `streamKey`; if both are
+/// given and the URL doesn't already contain the key, the key is added:
+///  - RTMP/RTMPS: appended as the last path part  (rtmp://host/app + key → rtmp://host/app/key)
+///  - SRT:        added as `streamid=` unless the URL already has a streamid
 struct ServerPreset: Codable, Identifiable, Hashable {
     var id: UUID = UUID()
     var name: String
-    /// Full ingest URL.
-    ///  - SRT:  srt://host:port?streamid=...&passphrase=...&latency=2000
-    ///  - RTMP: rtmp://host/app  (stream key goes in `streamKey`)
     var url: String
-    /// Optional RTMP stream key. Appended to the URL path when set.
+    /// RTMP stream key, or SRT stream ID.
     var streamKey: String = ""
+    /// SRT encryption passphrase (optional, SRT only).
+    var passphrase: String = ""
 
     enum Kind: String { case srt = "SRT", rtmp = "RTMP", rtmps = "RTMPS", unknown = "?" }
 
+    init(id: UUID = UUID(), name: String, url: String, streamKey: String = "", passphrase: String = "") {
+        self.id = id
+        self.name = name
+        self.url = url
+        self.streamKey = streamKey
+        self.passphrase = passphrase
+    }
+
+    // Tolerates presets saved before newer fields existed.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? "Server"
+        url = try c.decodeIfPresent(String.self, forKey: .url) ?? ""
+        streamKey = try c.decodeIfPresent(String.self, forKey: .streamKey) ?? ""
+        passphrase = try c.decodeIfPresent(String.self, forKey: .passphrase) ?? ""
+    }
+
+    private var trimmedURL: String { url.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmedKey: String { streamKey.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmedPassphrase: String { passphrase.trimmingCharacters(in: .whitespacesAndNewlines) }
+
     var kind: Kind {
-        let scheme = URL(string: url.trimmingCharacters(in: .whitespaces))?.scheme?.lowercased()
-        switch scheme {
-        case "srt": return .srt
-        case "rtmp": return .rtmp
-        case "rtmps": return .rtmps
-        default: return .unknown
+        let lower = trimmedURL.lowercased()
+        if lower.hasPrefix("srt://") { return .srt }
+        if lower.hasPrefix("rtmps://") { return .rtmps }
+        if lower.hasPrefix("rtmp://") { return .rtmp }
+        return .unknown
+    }
+
+    /// The full address after merging in the key/passphrase fields.
+    var resolvedString: String {
+        var base = trimmedURL
+        let key = trimmedKey
+        switch kind {
+        case .rtmp, .rtmps:
+            if !key.isEmpty, !base.hasSuffix("/" + key) {
+                while base.hasSuffix("/") { base.removeLast() }
+                base += "/" + key
+            }
+        case .srt:
+            var params: [String] = []
+            if !key.isEmpty, !base.lowercased().contains("streamid=") {
+                params.append("streamid=" + key)
+            }
+            if !trimmedPassphrase.isEmpty, !base.lowercased().contains("passphrase=") {
+                params.append("passphrase=" + trimmedPassphrase)
+            }
+            if !params.isEmpty {
+                base += (base.contains("?") ? "&" : "?") + params.joined(separator: "&")
+            }
+        case .unknown:
+            break
         }
+        return base
     }
 
     /// The URL handed to the streaming library.
     var resolvedURL: URL? {
-        var base = url.trimmingCharacters(in: .whitespacesAndNewlines)
-        let key = streamKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        if kind != .srt, !key.isEmpty {
-            if base.hasSuffix("/") { base.removeLast() }
-            base += "/" + key
-        }
-        guard let url = URL(string: base), url.host != nil, kind != .unknown else { return nil }
+        guard kind != .unknown, let url = URL(string: resolvedString), url.host != nil else { return nil }
         return url
     }
 
     /// Why `resolvedURL` is nil, for showing in the editor.
     var validationMessage: String? {
-        let trimmed = url.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return "Enter an srt:// or rtmp:// URL." }
-        if kind == .unknown { return "URL must start with srt://, rtmp:// or rtmps://" }
-        if URL(string: trimmed)?.host == nil { return "That URL doesn't have a host name." }
-        if kind == .srt, URL(string: trimmed)?.port == nil { return "SRT URLs need a port, e.g. srt://192.168.1.10:9000" }
+        if trimmedURL.isEmpty { return "Enter an srt:// or rtmp:// address." }
+        if kind == .unknown { return "Address must start with srt://, rtmp:// or rtmps://" }
+        if trimmedURL.contains(" ") || trimmedKey.contains(" ") { return "Remove the spaces from the address or key." }
+        guard let url = URL(string: resolvedString), url.host != nil else { return "That address doesn't look right (no host name)." }
+        if kind == .srt, url.port == nil { return "SRT addresses need a port, e.g. srt://192.168.1.10:9000" }
+        if kind != .srt, url.pathComponents.filter({ $0 != "/" }).count < 2 {
+            return "RTMP needs an app and a stream key, e.g. rtmp://host/live + your key."
+        }
         return nil
     }
 }

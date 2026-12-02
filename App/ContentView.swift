@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var picker = BroadcastPickerController()
     @State private var showingNewPreset = false
 
     var body: some View {
@@ -60,9 +59,16 @@ struct ContentView: View {
                 } footer: {
                     Text(summary)
                 }
+
+                Section {
+                    NavigationLink {
+                        DiagnosticsView()
+                    } label: {
+                        Label("Diagnostics log", systemImage: "doc.text.magnifyingglass")
+                    }
+                }
             }
             .navigationTitle("ScreenRelay")
-            .background(BroadcastPickerHost(controller: picker).frame(width: 1, height: 1))
             .sheet(isPresented: $showingNewPreset) {
                 NavigationStack {
                     PresetEditorView(preset: ServerPreset(name: "", url: "")) { model.upsert($0) }
@@ -82,14 +88,10 @@ struct ContentView: View {
                     .font(.headline)
             }
         } else {
-            Button {
-                picker.present()
-            } label: {
-                Label("Start broadcast", systemImage: "dot.radiowaves.left.and.right")
-                    .frame(maxWidth: .infinity)
-                    .font(.headline)
-            }
-            .disabled(model.settings.activePreset?.resolvedURL == nil)
+            let ready = model.settings.activePreset?.resolvedURL != nil
+            StartBroadcastButton()
+                .allowsHitTesting(ready)
+                .opacity(ready ? 1 : 0.4)
         }
     }
 
