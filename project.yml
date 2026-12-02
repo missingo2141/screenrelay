@@ -64,6 +64,12 @@ targets:
     dependencies:
       - target: ScreenRelayBroadcast
         embed: true
+      # libsrt pulls in OpenSSL as a *dynamic* framework. App extensions can't
+      # embed frameworks themselves, so the host app links SRTHaishinKit too,
+      # which makes Xcode embed OpenSSL.framework in ScreenRelay.app/Frameworks
+      # where the extension finds it (@executable_path/../../Frameworks).
+      - package: HaishinKit
+        product: SRTHaishinKit
 
   ScreenRelayBroadcast:
     type: app-extension

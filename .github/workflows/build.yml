@@ -51,5 +51,11 @@ jobs:
           otool -L "$APP/PlugIns/ScreenRelayBroadcast.appex/ScreenRelayBroadcast" || true
           otool -L "$APP/PlugIns/ScreenRelayBroadcast.appex/ScreenRelayBroadcast.debug.dylib" || true
           ls -la "$APP/PlugIns/ScreenRelayBroadcast.appex/"
+          echo "--- app Frameworks ---"
+          ls -la "$APP/Frameworks" || echo "NO Frameworks folder"
+          # Fail the build if a dynamic framework the extension needs isn't shipped.
+          for f in $(otool -L "$APP/PlugIns/ScreenRelayBroadcast.appex/ScreenRelayBroadcast.debug.dylib" | awk '/@rpath\/.*\.framework/{print $1}' | sed 's|@rpath/||'); do
+            if [ -e "$APP/Frameworks/$f" ] || [ -e "$APP/PlugIns/ScreenRelayBroadcast.appex/Frameworks/$f" ]; then echo "OK $f"; else echo "MISSING $f"; exit 1; fi
+          done
           echo "--- extension rpaths ---"
           otool -l "$APP/PlugIns/ScreenRelayBroadcast.appex/ScreenRelayBroadcast" | grep -A2 LC_RPATH || true
