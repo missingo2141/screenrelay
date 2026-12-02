@@ -24,7 +24,7 @@ struct ContentView: View {
                 }
 
                 Section {
-                    StatusCard(status: model.displayStatus)
+                    StatusCard(status: model.displayStatus, hasValidServer: model.settings.activePreset?.resolvedURL != nil)
                 }
 
                 Section("Destination") {
@@ -115,6 +115,7 @@ struct ContentView: View {
 
 struct StatusCard: View {
     let status: BroadcastStatus
+    let hasValidServer: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -156,7 +157,7 @@ struct StatusCard: View {
 
     private var title: String {
         switch status.state {
-        case .idle: return "Ready"
+        case .idle: return hasValidServer ? "Ready" : "Add a server to get started"
         case .starting: return "Starting"
         case .connecting: return "Connecting"
         case .live: return "Live"
@@ -173,7 +174,8 @@ struct StatusCard: View {
         case .connecting, .starting, .reconnecting: return .orange
         case .waitingForNetwork: return .yellow
         case .failed: return .pink
-        case .idle, .stopped: return .gray
+        case .idle: return hasValidServer ? .green : .gray
+        case .stopped: return .gray
         }
     }
 }
