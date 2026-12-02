@@ -49,5 +49,7 @@ jobs:
           find "$APP" -maxdepth 3 \( -name '*.framework' -o -name '*.appex' -o -name '*.dylib' \) | sed "s|$APP/||"
           echo "--- extension links ---"
           otool -L "$APP/PlugIns/ScreenRelayBroadcast.appex/ScreenRelayBroadcast" || true
+          otool -L "$APP/PlugIns/ScreenRelayBroadcast.appex/ScreenRelayBroadcast.debug.dylib" || true
+          ls -la "$APP/PlugIns/ScreenRelayBroadcast.appex/"
           echo "--- extension rpaths ---"
           otool -l "$APP/PlugIns/ScreenRelayBroadcast.appex/ScreenRelayBroadcast" | grep -A2 LC_RPATH || true
