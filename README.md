@@ -23,7 +23,7 @@ Pick a server, tap **Start**, switch to your game. That's it.
 
 ## Setup (build it yourself)
 
-You need a Mac with **Xcode 16 or later**. A free Apple ID is enough to put it on your own phone.
+You need a Mac with **Xcode 26 or later** (the streaming library needs the iOS 26 SDK). A free Apple ID is enough to put it on your own phone.
 
 1. Install XcodeGen (it generates the Xcode project from `project.yml`):
    ```sh
