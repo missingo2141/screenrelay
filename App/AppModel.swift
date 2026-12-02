@@ -1,4 +1,5 @@
 import Combine
+import UIKit
 import Foundation
 
 @MainActor
@@ -7,6 +8,8 @@ final class AppModel: ObservableObject {
         didSet { SharedStore.saveSettings(settings) }
     }
     @Published private(set) var status: BroadcastStatus
+    /// True when iOS reports the screen is being recorded/broadcast by anyone.
+    @Published private(set) var screenCaptured = false
     let appGroupAvailable: Bool
 
     private var timer: AnyCancellable?
@@ -39,7 +42,16 @@ final class AppModel: ObservableObject {
     func refreshStatus() {
         // Assign every tick (even if unchanged) so uptime and staleness refresh.
         status = SharedStore.loadStatus()
+        let captured = UIScreen.main.isCaptured
+        if captured != screenCaptured {
+            screenCaptured = captured
+            SharedLog.write("app", "Screen capture active: \(captured)")
+        }
     }
+
+    /// Something (another app, or a stuck session) is capturing the screen
+    /// but it isn't our extension.
+    var otherCaptureActive: Bool { screenCaptured && !isBroadcasting }
 
     func stopBroadcast() {
         SharedStore.postStop()

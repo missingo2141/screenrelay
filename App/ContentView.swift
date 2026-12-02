@@ -15,6 +15,14 @@ struct ContentView: View {
                     }
                 }
 
+                if model.otherCaptureActive {
+                    Section {
+                        Label("iOS says the screen is already being recorded or broadcast by something else (another app, or a stuck session). Stop it from Control Center (long-press Screen Recording → Stop), or restart the iPhone if it won't clear.", systemImage: "record.circle")
+                            .foregroundStyle(.orange)
+                            .font(.footnote)
+                    }
+                }
+
                 Section {
                     StatusCard(status: model.displayStatus)
                 }

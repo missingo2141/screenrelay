@@ -9,6 +9,11 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private var controller: StreamController?
     private var videoConfigured = false
 
+    override init() {
+        super.init()
+        SharedLog.write("ext", "Extension process launched")
+    }
+
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
         log("broadcastStarted (app group available: \(SharedStore.isAppGroupAvailable))")
         guard SharedStore.isAppGroupAvailable else {
