@@ -1,0 +1,19 @@
+// Shared build settings for ScreenRelay.
+//
+// Bundle IDs must be unique to your Apple account. Change BUNDLE_ID_PREFIX
+// (or override it in Config/Local.xcconfig, which git ignores) before your
+// first build, e.g. com.yourname
+BUNDLE_ID_PREFIX = com.example
+
+// The app and the broadcast extension share settings and status through
+// this App Group. It is derived from the bundle ID prefix automatically.
+APP_GROUP_ID = group.$(BUNDLE_ID_PREFIX).screenrelay
+
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// Your Apple team ID (Xcode > Settings > Accounts). Leave empty to choose it
+// in Xcode's Signing & Capabilities tab instead.
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"
